@@ -6,6 +6,7 @@ let telaAtual = 'unidade';
 let aba = 'qr';
 let qrPedido = false;
 let editandoChave = false;   // public build: user asked to change the key from the login screen
+let demoMostrado = false;   // track if we've shown the demo panel
 
 const fmt = (b) => {
   if (!b) {return '0 B';}
@@ -90,6 +91,7 @@ function render(s) {
   $('btAbrir').classList.toggle('oculto', !m);
   $('btDesmontar').classList.toggle('oculto', !m);
   $('letra').disabled = !!m;
+  $('dicaMontar').classList.toggle('oculto', !!m);
   const sel = $('letra');
   const letras = [...new Set([...(m ? [m.letter] : []), ...s.freeLetters])].sort();
   const atual = m ? m.letter : (sel.value || s.letter);
@@ -457,5 +459,30 @@ $('btIgnorarAtualizacao').onclick = async () => {
 };
 checarAtualizacao();
 
+// ---------- Demo / getting-started panel ----------
+function mostrarDemo(show) {
+  const p = $('demoPanel');
+  if (!p) {return;}
+  p.classList.toggle('oculto', !show);
+  if (show && !demoMostrado) {
+    demoMostrado = true;
+    // auto-hide after 10 seconds or when user clicks "Got it!"
+    const hideAfter = () => { p.classList.add('oculto'); };
+    setTimeout(hideAfter, 10000);
+    $('demoClose').onclick = hideAfter;
+  }
+}
+
+// Show the demo panel on first run (when there's no key yet and no user session)
+async function talDemoInicial() {
+  // Only show if we've never shown it AND there's no logged-in state yet
+  const r = await api.estado();
+  if (r && r.hasApi && r.status !== 'desconectado') {return;} // already past first run
+  if (!demoMostrado) {
+    mostrarDemo(true);
+  }
+}
+talDemoInicial();
+
 // Used by build/verify-login-flow.js, which loads this page in a hidden window.
-export { render, salvarChave, checarAtualizacao };
+export { render, salvarChave, checarAtualizacao, mostrarDemo };
